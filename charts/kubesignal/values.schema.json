@@ -1,0 +1,311 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "enabled",
+    "image",
+    "schedule",
+    "config"
+  ],
+  "properties": {
+    "enabled": {
+      "type": "boolean"
+    },
+    "image": {
+      "type": "object",
+      "required": [
+        "repository",
+        "digest",
+        "pullPolicy"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^(|sha256:[a-f0-9]{64})$"
+        },
+        "pullPolicy": {
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ]
+        }
+      }
+    },
+    "pullSecrets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^(|[a-z0-9]([-a-z0-9.]*[a-z0-9])?)$"
+          }
+        }
+      }
+    },
+    "auditServiceAccountAnnotations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "probeServiceAccountAnnotations": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "auditSecret": {
+      "type": "string",
+      "pattern": "^(|[a-z0-9]([-a-z0-9.]*[a-z0-9])?)$"
+    },
+    "probeSecret": {
+      "type": "string",
+      "pattern": "^(|[a-z0-9]([-a-z0-9.]*[a-z0-9])?)$"
+    },
+    "caConfigMap": {
+      "type": "string",
+      "pattern": "^(|[a-z0-9]([-a-z0-9.]*[a-z0-9])?)$"
+    },
+    "schedule": {
+      "type": "object",
+      "properties": {
+        "suspend": {
+          "type": "boolean"
+        },
+        "profile": {
+          "enum": [
+            "sre",
+            "capacity",
+            "all"
+          ]
+        }
+      }
+    },
+    "manual": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^(|[a-z0-9]([-a-z0-9.]*[a-z0-9])?)$"
+        },
+        "profile": {
+          "enum": [
+            "sre",
+            "capacity",
+            "all"
+          ]
+        },
+        "lookback": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,3}[mhd]$"
+        },
+        "until": {
+          "type": "string"
+        },
+        "namespaceFilter": {
+          "type": "string",
+          "pattern": "^(|[a-z0-9]([-a-z0-9.]*[a-z0-9])?)$"
+        },
+        "workload": {
+          "type": "string"
+        },
+        "deep": {
+          "type": "boolean"
+        }
+      }
+    },
+    "monitor": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "prometheusRule": {
+          "type": "boolean"
+        },
+        "serviceMonitorLabels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "ruleLabels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "required": [
+        "cluster",
+        "storage"
+      ],
+      "properties": {
+        "cluster": {
+          "type": "string",
+          "pattern": "^(|[a-z0-9]([-a-z0-9.]*[a-z0-9])?)$"
+        },
+        "storage": {
+          "type": "object",
+          "required": [
+            "backend",
+            "bucket"
+          ],
+          "properties": {
+            "backend": {
+              "enum": [
+                "gcs",
+                "s3"
+              ]
+            },
+            "bucket": {
+              "type": "string"
+            },
+            "prefix": {
+              "type": "string"
+            },
+            "endpoint_url": {
+              "type": "string",
+              "pattern": "^(|https?://[^\\s]+)$"
+            },
+            "region": {
+              "type": "string"
+            }
+          },
+          "if": {
+            "required": [
+              "backend"
+            ],
+            "properties": {
+              "backend": {
+                "const": "s3"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "endpoint_url"
+            ],
+            "properties": {
+              "endpoint_url": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "prometheus": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "pattern": "^(|https?://[^\\s]+)$"
+            },
+            "labels": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "token_env": {
+              "type": "string"
+            }
+          }
+        },
+        "loki": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "pattern": "^(|https?://[^\\s]+)$"
+            },
+            "labels": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "tenant": {
+              "type": "string"
+            }
+          }
+        },
+        "llm": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "pattern": "^(|https?://[^\\s]+)$"
+            },
+            "model": {
+              "type": "string"
+            },
+            "token_env": {
+              "type": "string"
+            },
+            "response_mode": {
+              "enum": [
+                "json_schema",
+                "json_object"
+              ]
+            },
+            "allow_log_excerpts": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "required": [
+      "enabled"
+    ],
+    "properties": {
+      "enabled": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "image": {
+        "properties": {
+          "repository": {
+            "minLength": 1
+          },
+          "digest": {
+            "minLength": 1
+          }
+        }
+      },
+      "config": {
+        "properties": {
+          "cluster": {
+            "minLength": 1
+          },
+          "storage": {
+            "properties": {
+              "bucket": {
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

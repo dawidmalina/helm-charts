@@ -1,0 +1,21 @@
+{{- if .Values.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "kubesignal.name" . }}
+  labels:
+    {{- include "kubesignal.labels" . | nindent 4 }}
+spec:
+  schedule: "0 * * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  suspend: {{ .Values.schedule.suspend }}
+  jobTemplate:
+    metadata:
+      labels:
+        {{- include "kubesignal.labels" . | nindent 8 }}
+    spec:
+      {{- $args := list "audit" "--config" "/etc/kubesignal/config.json" "--scheduled" "--profile" .Values.schedule.profile }}
+      {{- include "kubesignal.auditSpec" (dict "root" . "args" $args) | nindent 6 }}
+{{- end }}

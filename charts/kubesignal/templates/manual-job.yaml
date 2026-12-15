@@ -1,0 +1,18 @@
+{{- if .Values.enabled }}
+{{- if .Values.manual.enabled }}
+{{- $manual := .Values.manual }}
+{{- $args := list "audit" "--config" "/etc/kubesignal/config.json" "--profile" $manual.profile "--lookback" $manual.lookback }}
+{{- if $manual.until }}{{- $args = concat $args (list "--until" $manual.until) }}{{- end }}
+{{- if $manual.namespaceFilter }}{{- $args = concat $args (list "--namespace" $manual.namespaceFilter) }}{{- end }}
+{{- if $manual.workload }}{{- $args = concat $args (list "--workload" $manual.workload) }}{{- end }}
+{{- if $manual.deep }}{{- $args = append $args "--deep" }}{{- end }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ required "manual.name must be set" $manual.name | quote }}
+  labels:
+    {{- include "kubesignal.labels" . | nindent 4 }}
+spec:
+  {{- include "kubesignal.auditSpec" (dict "root" . "args" $args) | nindent 2 }}
+{{- end }}
+{{- end }}

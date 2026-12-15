@@ -1,0 +1,7 @@
+apiVersion: v2
+name: kubesignal
+version: 0.1.0
+appVersion: "0.1.0"
+description: Kubernetes SRE and capacity audits with evidence-backed LLM analysis
+type: application
+kubeVersion: ">=1.27.0-0"
