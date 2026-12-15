@@ -1,0 +1,21 @@
+# Render-only example. Replace the image digest, endpoint, and bucket for deployment.
+enabled: true
+image:
+  repository: registry.example.invalid/kubesignal
+  digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+auditSecret: kubesignal-archive-writer
+probeSecret: kubesignal-archive-probe
+schedule:
+  suspend: true
+monitor:
+  enabled: true
+config:
+  cluster: render-example
+  storage:
+    backend: s3
+    endpoint_url: https://minio.storage.example.invalid:9000
+    region: us-east-1
+    bucket: render-only
+    prefix: reports
+  llm:
+    allow_log_excerpts: false

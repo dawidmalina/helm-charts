@@ -1,0 +1,37 @@
+enabled: false
+image:
+  repository: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+pullSecrets: []
+auditServiceAccountAnnotations: {}
+probeServiceAccountAnnotations: {}
+auditSecret: ""
+probeSecret: ""
+caConfigMap: ""
+schedule:
+  suspend: true
+  profile: all
+manual:
+  enabled: false
+  name: ""
+  profile: sre
+  lookback: 24h
+  until: ""
+  namespaceFilter: ""
+  workload: ""
+  deep: false
+monitor:
+  enabled: false
+  prometheusRule: false
+  serviceMonitorLabels: {}
+  ruleLabels: {}
+config:
+  cluster: ""
+  storage:
+    backend: gcs
+    bucket: ""
+    prefix: reports
+  prometheus: {}
+  loki: {}
+  llm: {}

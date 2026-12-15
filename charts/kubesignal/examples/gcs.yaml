@@ -1,0 +1,15 @@
+# Render-only example. Supply a real image, bucket and environment values for deployment.
+enabled: true
+image:
+  repository: registry.example.invalid/kubesignal
+  digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+manual:
+  enabled: true
+  name: kubesignal-render-check
+monitor:
+  enabled: true
+config:
+  cluster: render-example
+  storage:
+    backend: gcs
+    bucket: render-only

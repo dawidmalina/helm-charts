@@ -1,0 +1,147 @@
+{{- if .Values.enabled }}
+{{- if .Values.monitor.enabled }}
+{{- $name := printf "%s-probe" (include "kubesignal.name" .) }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "kubesignal.labels" . | nindent 4 }}
+  {{- with .Values.probeServiceAccountAnnotations }}
+  annotations: {{ toYaml . | nindent 4 }}
+  {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "kubesignal.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "kubesignal.probeSelector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "kubesignal.labels" . | nindent 8 }}
+        app.kubernetes.io/component: archive-probe
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "kubesignal.podSecurity" . | nindent 8 }}
+      {{- with .Values.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: probe
+          image: {{ include "kubesignal.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [probe, --config, /etc/kubesignal/config.json]
+          ports:
+            - name: metrics
+              containerPort: 9108
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+          resources:
+            requests:
+              cpu: 25m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            {{- include "kubesignal.security" . | nindent 12 }}
+          {{- with .Values.probeSecret }}
+          envFrom:
+            - secretRef:
+                name: {{ . | quote }}
+          {{- end }}
+          {{- if .Values.caConfigMap }}
+          env:
+            - name: AWS_CA_BUNDLE
+              value: /etc/kubesignal-ca/ca.crt
+          {{- end }}
+          volumeMounts:
+            {{- include "kubesignal.mounts" . | nindent 12 }}
+      volumes:
+        {{- include "kubesignal.volumes" . | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "kubesignal.labels" . | nindent 4 }}
+    app.kubernetes.io/component: archive-probe
+spec:
+  selector:
+    {{- include "kubesignal.probeSelector" . | nindent 4 }}
+  ports:
+    - name: metrics
+      port: 9108
+      targetPort: metrics
+{{- if .Values.monitor.prometheusRule }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "kubesignal.labels" . | nindent 4 }}
+    {{- with (omit .Values.monitor.serviceMonitorLabels "helm.sh/chart" "app.kubernetes.io/name" "app.kubernetes.io/instance" "app.kubernetes.io/managed-by" "app.kubernetes.io/component") }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "kubesignal.probeSelector" . | nindent 6 }}
+  endpoints:
+    - port: metrics
+      interval: 1m
+      relabelings:
+        - targetLabel: kubesignal_release
+          replacement: {{ .Release.Name | quote }}
+        - targetLabel: kubesignal_namespace
+          replacement: {{ .Release.Namespace | quote }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "kubesignal.labels" . | nindent 4 }}
+    {{- with (omit .Values.monitor.ruleLabels "helm.sh/chart" "app.kubernetes.io/name" "app.kubernetes.io/instance" "app.kubernetes.io/managed-by" "app.kubernetes.io/component") }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: {{ $name }}
+      rules:
+        - alert: KubeSignalReportProbeUnavailable
+          expr: |
+            kubesignal_report_probe_success{kubesignal_release="{{ .Release.Name }}",kubesignal_namespace="{{ .Release.Namespace }}"} == 0
+            or absent(kubesignal_report_probe_success{kubesignal_release="{{ .Release.Name }}",kubesignal_namespace="{{ .Release.Namespace }}"})
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: KubeSignal could not check the report archive
+        {{- if not .Values.schedule.suspend }}
+        - alert: KubeSignalScheduledReportsMissing
+          expr: |
+            (kubesignal_report_missing{kubesignal_release="{{ .Release.Name }}",kubesignal_namespace="{{ .Release.Namespace }}"} == 1)
+            and (kubesignal_report_probe_success{kubesignal_release="{{ .Release.Name }}",kubesignal_namespace="{{ .Release.Namespace }}"} == 1)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: KubeSignal is missing the latest two expected scheduled reports
+        {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
